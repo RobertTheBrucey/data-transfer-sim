@@ -1,0 +1,10 @@
+name = "transfer-eta"
+compatibility_date = "2024-01-01"
+
+[env.production]
+# Cloudflare Pages — no extra config needed for static sites,
+# but this block is here for future Workers/bindings if needed.
+
+[env.staging]
+# Staging preview — deployed automatically from non-main branches
+# or via: wrangler pages deploy --branch staging
