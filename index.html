@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Transfer ETA</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow:wght@300;400;600&display=swap" rel="stylesheet">
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -888,7 +889,20 @@
       const banner = document.getElementById('stagingBanner');
       // BUILD_TIMESTAMP is replaced at deploy time by Cloudflare Pages build
       const ts = typeof BUILD_TIMESTAMP !== 'undefined' ? BUILD_TIMESTAMP : 'local';
-      banner.textContent = `⚠ staging build — ${ts}`;
+
+      function buildAge(stamp) {
+        // stamp format: "2025-04-30 14:23 UTC"
+        const d = new Date(stamp.replace(' ', 'T').replace(' UTC', 'Z'));
+        if (isNaN(d)) return '';
+        const secs = Math.floor((Date.now() - d) / 1000);
+        if (secs < 60)    return `${secs} second${secs === 1 ? '' : 's'} ago`;
+        if (secs < 3600)  { const m = Math.floor(secs / 60);   return `${m} minute${m === 1 ? '' : 's'} ago`; }
+        if (secs < 86400) { const h = Math.floor(secs / 3600); return `${h} hour${h === 1 ? '' : 's'} ago`; }
+        const d2 = Math.floor(secs / 86400); return `${d2} day${d2 === 1 ? '' : 's'} ago`;
+      }
+
+      const age = buildAge(ts);
+      banner.textContent = `⚠ staging build — ${ts}${age ? ` (${age})` : ''}`;
       banner.style.display = 'block';
     }
   })();
