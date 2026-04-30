@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Transfer ETA</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0c0f;
+    --panel: #0f1318;
+    --border: #1e2530;
+    --accent: #00e5ff;
+    --accent2: #ff6b35;
+    --text: #c8d8e8;
+    --muted: #4a5a6a;
+    --mono: 'Share Tech Mono', monospace;
+    --sans: 'Barlow', sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    background-image:
+      radial-gradient(ellipse at 20% 50%, rgba(0,229,255,0.04) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 20%, rgba(255,107,53,0.04) 0%, transparent 50%),
+      repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(30,37,48,0.4) 40px),
+      repeating-linear-gradient(90deg, transparent, transparent 39px, rgba(30,37,48,0.4) 40px);
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 2.5rem;
+  }
+
+  header .label {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.3em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+
+  header h1 {
+    font-weight: 300;
+    font-size: 1.8rem;
+    letter-spacing: 0.08em;
+    color: #e8f4ff;
+  }
+
+  /* Staging banner */
+  #stagingBanner {
+    display: none;
+    background: rgba(255,107,53,0.1);
+    border: 1px solid rgba(255,107,53,0.3);
+    color: var(--accent2);
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    padding: 0.4rem 1rem;
+    text-align: center;
+    margin-bottom: 1rem;
+    width: 100%;
+    max-width: 560px;
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    width: 100%;
+    max-width: 560px;
+    padding: 2rem;
+    position: relative;
+    box-shadow: 0 0 60px rgba(0,229,255,0.04), inset 0 1px 0 rgba(255,255,255,0.03);
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0.5;
+  }
+
+  .fields {
+    display: grid;
+    gap: 1.25rem;
+    margin-bottom: 1.75rem;
+  }
+
+  .field {
+    display: grid;
+    gap: 0.4rem;
+  }
+
+  label {
+    font-family: var(--mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .input-row {
+    display: flex;
+    gap: 0;
+  }
+
+  input[type="number"] {
+    flex: 1;
+    background: rgba(0,0,0,0.4);
+    border: 1px solid var(--border);
+    border-right: none;
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 1.1rem;
+    padding: 0.65rem 0.85rem;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    -moz-appearance: textfield;
+    border-radius: 0;
+    width: 100%;
+  }
+
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+  input[type="number"]:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent) inset, 0 0 20px rgba(0,229,255,0.08);
+  }
+
+  input[type="number"]:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  select.unit-select {
+    background: rgba(0,229,255,0.06);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    padding: 0 0.75rem;
+    cursor: pointer;
+    outline: none;
+    transition: border-color 0.2s;
+    border-radius: 0;
+    letter-spacing: 0.05em;
+    min-width: 80px;
+  }
+
+  select.unit-select:focus { border-color: var(--accent); }
+
+  select.unit-select option {
+    background: #0f1318;
+    color: var(--text);
+  }
+
+  /* Linked fields */
+  .linked-fields { display: grid; gap: 0.5rem; }
+
+  .linked-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .mono-xs {
+    font-family: var(--mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .link-note { color: rgba(0,229,255,0.4); font-size: 0.55rem; }
+
+  .linked-row {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: end;
+    border: 1px solid rgba(0,229,255,0.15);
+    background: rgba(0,229,255,0.02);
+    padding: 0.75rem;
+  }
+
+  .linked-field { gap: 0.4rem; }
+  .linked-field label { color: rgba(0,229,255,0.5); }
+  .linked-field input { border-color: rgba(0,229,255,0.2); }
+  .linked-field input:focus { border-color: var(--accent); }
+
+  .linked-divider {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: rgba(0,229,255,0.3);
+    text-align: center;
+    padding: 0 0.6rem;
+    padding-bottom: 0.65rem;
+    align-self: end;
+  }
+
+  /* Progress */
+  .progress-section { margin-bottom: 1.75rem; }
+
+  .progress-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 0.5rem;
+  }
+
+  .progress-label {
+    font-family: var(--mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .progress-pct {
+    font-family: var(--mono);
+    font-size: 0.9rem;
+    color: var(--accent);
+  }
+
+  .progress-track {
+    height: 4px;
+    background: rgba(255,255,255,0.05);
+    overflow: hidden;
+    position: relative;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), rgba(0,229,255,0.6));
+    width: 0%;
+    transition: width 0.15s ease;
+    position: relative;
+  }
+
+  .progress-fill::after {
+    content: '';
+    position: absolute;
+    right: 0; top: 0; bottom: 0;
+    width: 20px;
+    background: linear-gradient(90deg, transparent, rgba(0,229,255,0.6));
+    filter: blur(4px);
+  }
+
+  /* ETA display */
+  .eta-display {
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--border);
+    padding: 1.5rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .eta-display::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at center, rgba(0,229,255,0.04) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .eta-label {
+    font-family: var(--mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.3em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 0.6rem;
+  }
+
+  .eta-time {
+    font-family: var(--mono);
+    font-size: 2.2rem;
+    color: #fff;
+    letter-spacing: 0.05em;
+    line-height: 1;
+    margin-bottom: 0.4rem;
+    transition: color 0.3s;
+  }
+
+  .eta-time.done   { color: var(--accent2); }
+  .eta-time.active { color: var(--accent); }
+
+  .eta-finish {
+    font-family: var(--sans);
+    font-size: 0.8rem;
+    font-weight: 300;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+
+  /* Controls */
+  .controls {
+    display: flex;
+    gap: 0.75rem;
+    margin-top: 1.25rem;
+  }
+
+  .btn {
+    flex: 1;
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn:hover { color: var(--text); border-color: var(--text); }
+
+  .btn-run {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(0,229,255,0.05);
+  }
+
+  .btn-run:hover {
+    background: rgba(0,229,255,0.12);
+    box-shadow: 0 0 20px rgba(0,229,255,0.15);
+    color: #fff;
+  }
+
+  .btn-run.running {
+    border-color: var(--accent2);
+    color: var(--accent2);
+    background: rgba(255,107,53,0.05);
+  }
+
+  .btn-run.running:hover {
+    background: rgba(255,107,53,0.12);
+    box-shadow: 0 0 20px rgba(255,107,53,0.15);
+  }
+
+  .btn-reset { flex: 0 0 auto; padding: 0.75rem; }
+
+  .pulse {
+    display: inline-block;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent2);
+    margin-right: 0.5rem;
+    vertical-align: middle;
+    animation: pulse 1s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50%       { opacity: 0.4; transform: scale(0.7); }
+  }
+
+  /* Stats row */
+  .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    margin-top: 1px;
+  }
+
+  .stat {
+    background: var(--panel);
+    padding: 0.85rem;
+    text-align: center;
+  }
+
+  .stat-val {
+    font-family: var(--mono);
+    font-size: 0.95rem;
+    color: var(--text);
+    margin-bottom: 0.2rem;
+  }
+
+  .stat-lbl {
+    font-family: var(--mono);
+    font-size: 0.55rem;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 1.5rem 0;
+  }
+
+  /* Resume notice */
+  #resumeNotice {
+    display: none;
+    font-family: var(--mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.15em;
+    color: rgba(0,229,255,0.5);
+    text-align: center;
+    margin-top: 0.75rem;
+    text-transform: uppercase;
+  }
+</style>
+</head>
+<body>
+
+<div id="stagingBanner"></div>
+
+<header>
+  <div class="label">// Data Transfer</div>
+  <h1>ETA Calculator</h1>
+</header>
+
+<div class="card">
+  <div class="fields">
+
+    <div class="field">
+      <label>Total Size</label>
+      <div class="input-row">
+        <input type="number" id="total" min="0" step="any" value="100" placeholder="0">
+        <select class="unit-select" id="totalUnit">
+          <optgroup label="── Decimal ──">
+            <option value="MB">MB</option>
+            <option value="GB">GB</option>
+            <option value="TB" selected>TB</option>
+            <option value="PB">PB</option>
+          </optgroup>
+          <optgroup label="── Binary ──">
+            <option value="MiB">MiB</option>
+            <option value="GiB">GiB</option>
+            <option value="TiB">TiB</option>
+            <option value="PiB">PiB</option>
+          </optgroup>
+        </select>
+      </div>
+    </div>
+
+    <div class="linked-fields">
+      <div class="linked-label">
+        <span class="mono-xs">Progress</span>
+        <span class="link-note mono-xs">linked ⇄</span>
+      </div>
+      <div class="linked-row">
+        <div class="field linked-field">
+          <label>Uploaded</label>
+          <div class="input-row">
+            <input type="number" id="uploaded" min="0" step="any" value="0" placeholder="0">
+            <select class="unit-select" id="uploadedUnit">
+              <optgroup label="── Decimal ──">
+                <option value="MB">MB</option>
+                <option value="GB">GB</option>
+                <option value="TB" selected>TB</option>
+                <option value="PB">PB</option>
+              </optgroup>
+              <optgroup label="── Binary ──">
+                <option value="MiB">MiB</option>
+                <option value="GiB">GiB</option>
+                <option value="TiB">TiB</option>
+                <option value="PiB">PiB</option>
+              </optgroup>
+            </select>
+          </div>
+        </div>
+        <div class="linked-divider">⇄</div>
+        <div class="field linked-field">
+          <label>Remaining</label>
+          <div class="input-row">
+            <input type="number" id="remaining" min="0" step="any" value="100" placeholder="0">
+            <select class="unit-select" id="remainingUnit">
+              <optgroup label="── Decimal ──">
+                <option value="MB">MB</option>
+                <option value="GB">GB</option>
+                <option value="TB" selected>TB</option>
+                <option value="PB">PB</option>
+              </optgroup>
+              <optgroup label="── Binary ──">
+                <option value="MiB">MiB</option>
+                <option value="GiB">GiB</option>
+                <option value="TiB">TiB</option>
+                <option value="PiB">PiB</option>
+              </optgroup>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Upload Rate</label>
+      <div class="input-row">
+        <input type="number" id="rate" min="0" step="any" value="1" placeholder="0">
+        <select class="unit-select" id="rateUnit">
+          <optgroup label="── Decimal ──">
+            <option value="MBps">MB/s</option>
+            <option value="GBps" selected>GB/s</option>
+          </optgroup>
+          <optgroup label="── Binary ──">
+            <option value="MiBps">MiB/s</option>
+            <option value="GiBps">GiB/s</option>
+          </optgroup>
+        </select>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="progress-section">
+    <div class="progress-meta">
+      <span class="progress-label">Progress</span>
+      <span class="progress-pct" id="pct">0%</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+  </div>
+
+  <div class="eta-display">
+    <div class="eta-label">Estimated Time Remaining</div>
+    <div class="eta-time" id="etaTime">—</div>
+    <div class="eta-finish" id="etaFinish">&nbsp;</div>
+  </div>
+
+  <div class="controls">
+    <button class="btn btn-run" id="btnRun" onclick="toggleRun()">▶ Start Simulation</button>
+    <button class="btn btn-reset" id="btnReset" onclick="resetSim()" title="Reset">↺</button>
+  </div>
+
+  <div id="resumeNotice">⟳ resumed from saved state</div>
+
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-val" id="statRemaining">—</div>
+      <div class="stat-lbl">Remaining</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val" id="statRate">—</div>
+      <div class="stat-lbl">Rate</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val" id="statDone">—</div>
+      <div class="stat-lbl">Uploaded</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ─── Unit conversion to bytes ───────────────────────────────────────────────
+  const UNIT_BYTES = {
+    MB:    1e6,
+    GB:    1e9,
+    TB:    1e12,
+    PB:    1e15,
+    MiB:   1024**2,
+    GiB:   1024**3,
+    TiB:   1024**4,
+    PiB:   1024**5,
+    MBps:  1e6,
+    GBps:  1e9,
+    MiBps: 1024**2,
+    GiBps: 1024**3,
+  };
+
+  function toBytes(val, unit) { return val * (UNIT_BYTES[unit] || 1); }
+  function fromBytes(bytes, unit) { return bytes / (UNIT_BYTES[unit] || 1); }
+
+  function fmtSize(bytes) {
+    if (!isFinite(bytes) || bytes < 0) return '—';
+    const units = [['PiB',1024**5],['TiB',1024**4],['GiB',1024**3],['MiB',1024**2],['KiB',1024],['B',1]];
+    for (const [u,v] of units) if (bytes >= v) return (bytes/v).toFixed(2)+' '+u;
+    return bytes+' B';
+  }
+
+  function fmtRate(bytesPerSec) {
+    if (!isFinite(bytesPerSec) || bytesPerSec <= 0) return '—';
+    const units = [['GiB/s',1024**3],['MiB/s',1024**2],['KiB/s',1024],['B/s',1]];
+    for (const [u,v] of units) if (bytesPerSec >= v) return (bytesPerSec/v).toFixed(2)+' '+u;
+    return bytesPerSec+' B/s';
+  }
+
+  // ─── State ───────────────────────────────────────────────────────────────────
+  let simInterval = null;
+  let simRunning  = false;
+  let simStartWallTime  = null; // Date.now() when last resumed
+  let simStartUploaded  = null; // bytes uploaded when last resumed
+  const SIM_TICK_MS = 100;
+  let lastEdited = 'uploaded'; // for linked uploaded/remaining
+
+  // ─── Cookie persistence ──────────────────────────────────────────────────────
+  const COOKIE_KEY = 'transfer_eta_v2';
+  const COOKIE_DAYS = 30;
+
+  function saveState() {
+    const uploadedBytes = toBytes(
+      parseFloat(document.getElementById('uploaded').value) || 0,
+      document.getElementById('uploadedUnit').value
+    );
+    const state = {
+      total:         parseFloat(document.getElementById('total').value) || 0,
+      totalUnit:     document.getElementById('totalUnit').value,
+      uploadedBytes: uploadedBytes,
+      rate:          parseFloat(document.getElementById('rate').value) || 0,
+      rateUnit:      document.getElementById('rateUnit').value,
+      running:       simRunning,
+      savedAt:       Date.now(),
+    };
+    const exp = new Date(Date.now() + COOKIE_DAYS * 864e5).toUTCString();
+    document.cookie = `${COOKIE_KEY}=${encodeURIComponent(JSON.stringify(state))}; expires=${exp}; path=/; SameSite=Lax`;
+  }
+
+  function loadState() {
+    const match = document.cookie.split('; ').find(r => r.startsWith(COOKIE_KEY + '='));
+    if (!match) return null;
+    try { return JSON.parse(decodeURIComponent(match.split('=').slice(1).join('='))); }
+    catch { return null; }
+  }
+
+  function clearState() {
+    document.cookie = `${COOKIE_KEY}=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;`;
+  }
+
+  // ─── Linked uploaded/remaining ───────────────────────────────────────────────
+  function getTotalBytes() {
+    return toBytes(parseFloat(document.getElementById('total').value)||0, document.getElementById('totalUnit').value);
+  }
+  function getUploadedBytes() {
+    return toBytes(parseFloat(document.getElementById('uploaded').value)||0, document.getElementById('uploadedUnit').value);
+  }
+
+  function syncFromUploaded() {
+    const remBytes = Math.max(0, getTotalBytes() - getUploadedBytes());
+    const remUnit  = document.getElementById('remainingUnit').value;
+    document.getElementById('remaining').value = parseFloat(fromBytes(remBytes, remUnit).toFixed(8));
+  }
+
+  function syncFromRemaining() {
+    const remBytes = toBytes(parseFloat(document.getElementById('remaining').value)||0, document.getElementById('remainingUnit').value);
+    const upBytes  = Math.max(0, getTotalBytes() - remBytes);
+    const upUnit   = document.getElementById('uploadedUnit').value;
+    document.getElementById('uploaded').value = parseFloat(fromBytes(upBytes, upUnit).toFixed(8));
+  }
+
+  function onUploadedInput()  { lastEdited = 'uploaded';  syncFromUploaded();  saveState(); calc(); }
+  function onRemainingInput() { lastEdited = 'remaining'; syncFromRemaining(); saveState(); calc(); }
+
+  function onTotalInput() {
+    if (lastEdited === 'uploaded') syncFromUploaded(); else syncFromRemaining();
+    saveState(); calc();
+  }
+
+  // When a unit changes, re-display the same byte value in the new unit
+  function onUploadedUnitChange() {
+    const bytes = getUploadedBytes();
+    syncFromUploaded();
+    saveState(); calc();
+  }
+
+  function onRemainingUnitChange() {
+    // re-express remaining in new unit (keep uploaded fixed)
+    syncFromUploaded();
+    saveState(); calc();
+  }
+
+  function onTotalUnitChange() { saveState(); calc(); }
+
+  document.getElementById('uploaded').addEventListener('input', onUploadedInput);
+  document.getElementById('remaining').addEventListener('input', onRemainingInput);
+  document.getElementById('total').addEventListener('input', onTotalInput);
+  document.getElementById('uploadedUnit').addEventListener('change', onUploadedUnitChange);
+  document.getElementById('remainingUnit').addEventListener('change', onRemainingUnitChange);
+  document.getElementById('totalUnit').addEventListener('change', onTotalUnitChange);
+  document.getElementById('rate').addEventListener('input', () => { saveState(); calc(); });
+  document.getElementById('rateUnit').addEventListener('change', () => { saveState(); calc(); });
+
+  // ─── Simulation ──────────────────────────────────────────────────────────────
+  function toggleRun() {
+    if (simRunning) pauseSim(); else startSim();
+  }
+
+  function startSim() {
+    const totalBytes    = getTotalBytes();
+    const uploadedBytes = getUploadedBytes();
+    const rate          = parseFloat(document.getElementById('rate').value) || 0;
+    if (!rate || !totalBytes || uploadedBytes >= totalBytes) return;
+
+    simRunning = true;
+    simStartWallTime = Date.now();
+    simStartUploaded = uploadedBytes;
+
+    const btn = document.getElementById('btnRun');
+    btn.className = 'btn btn-run running';
+    btn.innerHTML = '<span class="pulse"></span>Pause';
+
+    document.getElementById('total').disabled     = true;
+    document.getElementById('remaining').disabled = true;
+    document.getElementById('uploaded').disabled  = true;
+
+    saveState();
+    tickSim();
+    simInterval = setInterval(tickSim, SIM_TICK_MS);
+  }
+
+  function tickSim() {
+    const totalBytes = getTotalBytes();
+    const rateUnit   = document.getElementById('rateUnit').value;
+    const rateVal    = parseFloat(document.getElementById('rate').value) || 0;
+    const rateBytes  = toBytes(rateVal, rateUnit);
+
+    // Compute uploaded from wall-clock elapsed (avoids drift from setInterval jitter)
+    const elapsed    = (Date.now() - simStartWallTime) / 1000;
+    const newUploaded = Math.min(totalBytes, simStartUploaded + rateBytes * elapsed);
+
+    const upUnit  = document.getElementById('uploadedUnit').value;
+    const remUnit = document.getElementById('remainingUnit').value;
+    document.getElementById('uploaded').value  = parseFloat(fromBytes(newUploaded, upUnit).toFixed(8));
+    document.getElementById('remaining').value = parseFloat(fromBytes(Math.max(0, totalBytes - newUploaded), remUnit).toFixed(8));
+
+    calc();
+
+    if (newUploaded >= totalBytes) {
+      clearInterval(simInterval);
+      simInterval  = null;
+      simRunning   = false;
+      saveState();
+      const btn = document.getElementById('btnRun');
+      btn.className = 'btn btn-run';
+      btn.innerHTML = '✓ Complete';
+      btn.disabled  = true;
+      document.getElementById('total').disabled     = false;
+      document.getElementById('remaining').disabled = false;
+      document.getElementById('uploaded').disabled  = false;
+    }
+  }
+
+  function pauseSim() {
+    clearInterval(simInterval);
+    simInterval = null;
+    simRunning  = false;
+    const btn = document.getElementById('btnRun');
+    btn.className = 'btn btn-run';
+    btn.innerHTML = '▶ Resume';
+    document.getElementById('total').disabled     = false;
+    document.getElementById('remaining').disabled = false;
+    document.getElementById('uploaded').disabled  = false;
+    saveState();
+  }
+
+  function resetSim() {
+    clearInterval(simInterval);
+    simInterval  = null;
+    simRunning   = false;
+
+    document.getElementById('uploaded').value  = 0;
+    syncFromUploaded();
+
+    const btn = document.getElementById('btnRun');
+    btn.className = 'btn btn-run';
+    btn.innerHTML = '▶ Start Simulation';
+    btn.disabled  = false;
+    document.getElementById('total').disabled     = false;
+    document.getElementById('remaining').disabled = false;
+    document.getElementById('uploaded').disabled  = false;
+    document.getElementById('resumeNotice').style.display = 'none';
+
+    clearState();
+    saveState();
+    calc();
+  }
+
+  // ─── Calc / display ──────────────────────────────────────────────────────────
+  function calc() {
+    const totalBytes    = getTotalBytes();
+    const uploadedBytes = getUploadedBytes();
+    const rateVal  = parseFloat(document.getElementById('rate').value) || 0;
+    const rateUnit = document.getElementById('rateUnit').value;
+    const rateBytes = toBytes(rateVal, rateUnit);
+    const remainingBytes = Math.max(0, totalBytes - uploadedBytes);
+    const pct = totalBytes > 0 ? Math.min(100, (uploadedBytes / totalBytes) * 100) : 0;
+
+    document.getElementById('pct').textContent       = pct.toFixed(1) + '%';
+    document.getElementById('progressFill').style.width = pct + '%';
+
+    document.getElementById('statRemaining').textContent = fmtSize(remainingBytes);
+    document.getElementById('statRate').textContent      = fmtRate(rateBytes);
+    document.getElementById('statDone').textContent      = fmtSize(uploadedBytes);
+
+    const etaEl    = document.getElementById('etaTime');
+    const finishEl = document.getElementById('etaFinish');
+
+    if (uploadedBytes >= totalBytes && totalBytes > 0) {
+      etaEl.className = 'eta-time done';
+      etaEl.textContent = 'COMPLETE';
+      finishEl.textContent = '✓ Transfer finished';
+      return;
+    }
+
+    if (!rateBytes || !totalBytes) {
+      etaEl.className = 'eta-time';
+      etaEl.textContent = '—';
+      finishEl.innerHTML = '&nbsp;';
+      return;
+    }
+
+    const seconds = remainingBytes / rateBytes;
+    etaEl.className = 'eta-time active';
+    etaEl.textContent = formatDuration(seconds);
+
+    const finish = new Date(Date.now() + seconds * 1000);
+    finishEl.textContent = 'Done ' + finish.toLocaleString(undefined, {
+      month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+    });
+  }
+
+  function formatDuration(seconds) {
+    if (!isFinite(seconds) || seconds < 0) return '—';
+    const s = Math.round(seconds);
+    const d = Math.floor(s / 86400);
+    const h = Math.floor((s % 86400) / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const sc = s % 60;
+    if (d > 0)  return `${d}d ${pad(h)}h ${pad(m)}m`;
+    if (h > 0)  return `${pad(h)}h ${pad(m)}m ${pad(sc)}s`;
+    if (m > 0)  return `${pad(m)}m ${pad(sc)}s`;
+    return `${pad(sc)}s`;
+  }
+
+  function pad(n) { return String(n).padStart(2,'0'); }
+
+  // ─── Restore from cookie ─────────────────────────────────────────────────────
+  function restoreState() {
+    const s = loadState();
+    if (!s) { syncFromUploaded(); calc(); return; }
+
+    // Total
+    document.getElementById('total').value     = s.total;
+    document.getElementById('totalUnit').value = s.totalUnit || 'TB';
+
+    // Rate
+    document.getElementById('rate').value     = s.rate;
+    document.getElementById('rateUnit').value = s.rateUnit || 'GBps';
+
+    // If was running, advance uploaded by time elapsed while away
+    let uploadedBytes = s.uploadedBytes || 0;
+    if (s.running && s.savedAt) {
+      const elapsedSec = (Date.now() - s.savedAt) / 1000;
+      const rateBytes  = toBytes(s.rate, s.rateUnit);
+      const totalBytes = toBytes(s.total, s.totalUnit);
+      uploadedBytes = Math.min(totalBytes, uploadedBytes + rateBytes * elapsedSec);
+      document.getElementById('resumeNotice').style.display = 'block';
+    }
+
+    // Set uploaded in the uploaded unit
+    const upUnit = document.getElementById('uploadedUnit').value;
+    document.getElementById('uploaded').value = parseFloat(fromBytes(uploadedBytes, upUnit).toFixed(8));
+    syncFromUploaded();
+    calc();
+
+    // Resume sim if it was running
+    if (s.running && uploadedBytes < toBytes(s.total, s.totalUnit)) {
+      startSim();
+    }
+  }
+
+  // ─── Staging banner ──────────────────────────────────────────────────────────
+  (function() {
+    if (location.hostname.startsWith('staging.')) {
+      const banner = document.getElementById('stagingBanner');
+      // BUILD_TIMESTAMP is replaced at deploy time by Cloudflare Pages build
+      const ts = typeof BUILD_TIMESTAMP !== 'undefined' ? BUILD_TIMESTAMP : 'local';
+      banner.textContent = `⚠ staging build — ${ts}`;
+      banner.style.display = 'block';
+    }
+  })();
+
+  // ─── Init ────────────────────────────────────────────────────────────────────
+  restoreState();
+</script>
+</body>
+</html>
